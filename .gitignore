@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+results/
+tests/figures/
+
+# recordings stay out of git: PhysioNet is downloaded, Emotiv data is private
+data/
+*.csv
+*.xlsx
+*.npy
+*.npz
+*.h5
+*.keras
+*.pkl
+!sample_data/**/*.edf
