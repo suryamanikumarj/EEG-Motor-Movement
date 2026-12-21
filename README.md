@@ -93,12 +93,23 @@ pip install -r requirements.txt
 # the sample data in this repository (synthetic, two subjects)
 python -m eeg_motor.pipeline --data sample_data --subjects 1 2 --model all --inputs de --split run
 
+# the same, with a window that shows every step while it runs
+python -m eeg_motor.pipeline --data sample_data --subjects 1 2 --model all --inputs de --live
+
 # real data: download PhysioNet EEGMMIDB into data/physionet/
 #   https://physionet.org/content/eegmmidb/1.0.0/
 python -m eeg_motor.pipeline --data data/physionet --subjects 1 2 3 --model lstm --inputs raw --split run --epochs 64
 ```
 
 Results (scores as JSON, one confusion matrix per model) go to `results/`.
+
+**Live mode.** With `--live` a window animates the pipeline as it runs: the first
+run is filtered and cleaned on screen, every 2 s window is marked as kept or
+dropped, the alpha entropy over C3, Cz and C4 appears task by task, and the
+validation accuracy of each model is drawn after every epoch. A snapshot is
+saved as `results/live_view.png`. Without a display the window is skipped.
+
+![Live view](docs/assets/live_view.png)
 Only the executed-movement runs (R03, R05, R07, R09, R11, R13) are used.
 
 **Where to put files**
@@ -111,9 +122,10 @@ data/emotiv/*.csv                      our own recordings, never committed
 ## Tests
 
 ```bash
-pytest                    # all 41 tests, about 3 minutes
+pytest                    # all 42 tests, about 3 minutes
 pytest -m "not slow"      # without network training, under a minute
 pytest --save-figures     # also writes stage figures to tests/figures/
+pytest --live             # opens the live window during the end-to-end test
 ```
 
 The tests run on synthetic recordings (`eeg_motor/synthetic.py`) that have the
@@ -149,6 +161,7 @@ eeg_motor/        the pipeline as a Python package
   models.py       RNN, LSTM, Bi-LSTM (+ the smaller Emotiv variants)
   train.py        training with early stopping, test scores
   pipeline.py     command line
+  live.py         live window (--live)
   synthetic.py    sample-data generator
 notebooks/        my original experiments, with their outputs
 tests/            one file per pipeline stage
@@ -167,4 +180,4 @@ team members and stay private; the notebooks refer to them as `subject_1.csv` to
 Team project of five students in the Signal and System Theory group,
 Paderborn University (Prof. Dr. Peter Schreier), supervised by
 Dr.-Ing. Mohammad Soleymani. This repository contains only my part.
-The package, tests and fixed splits were written in 2026 from my project code and notebooks.
+The package, tests, live view and fixed splits were written in 2026 from my project code and notebooks.

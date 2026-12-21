@@ -33,11 +33,20 @@ def preprocess_run(path, use_ica=True):
     return X, y, info, (eeg, filtered, cleaned)
 
 
-def build_dataset(files, use_ica=True, log=print):
-    """Windows from many runs plus the subject and run of each window."""
+def build_dataset(files, use_ica=True, log=print, view=None):
+    """Windows from many runs plus the subject and run of each window.
+
+    view: optional LiveView; the first run is animated in it.
+    """
     Xs, ys, subj, runs, infos = [], [], [], [], []
-    for f in files:
-        X, y, info, _ = preprocess_run(f, use_ica)
+    for i, f in enumerate(files):
+        X, y, info, signals = preprocess_run(f, use_ica)
+        if view is not None and i == 0:
+            raw, filtered, cleaned = signals
+            labels = load_edf(f)[2]
+            view.show_preprocessing(raw, filtered, cleaned, info["channels"], info["fs"],
+                                    name=info["file"])
+            view.show_windows(cleaned, labels, info["channels"], info["fs"])
         stem = Path(f).stem.upper()
         Xs.append(X)
         ys.append(y)
@@ -83,6 +92,8 @@ def main(argv=None):
     p.add_argument("--size", type=float, default=1.0, help="scale all layer sizes")
     p.add_argument("--no-ica", action="store_true")
     p.add_argument("--out", default="results")
+    p.add_argument("--live", action="store_true", help="show the live window while running")
+    p.add_argument("--no-hold", action="store_true", help=argparse.SUPPRESS)
     a = p.parse_args(argv)
 
     from .plots import confusion_figure
@@ -93,19 +104,33 @@ def main(argv=None):
     files = find_runs(a.data, subjects=a.subjects, runs=EXECUTED_RUNS)
     if not files:
         raise SystemExit(f"no executed-movement runs found in {a.data}")
+    view = None
+    if a.live:
+        from .live import LiveView
+        view = LiveView()
+        if not view.interactive:
+            print("No display found, running without the live window.")
     print(f"1/4  preprocessing {len(files)} runs")
-    X, y_names, groups, _ = build_dataset(files, use_ica=not a.no_ica)
+    X, y_names, groups, infos = build_dataset(files, use_ica=not a.no_ica, view=view)
+    if view is not None:
+        view.show_features(differential_entropy(X), y_names, infos[0]["channels"])
     print(f"2/4  {len(y_names)} windows, inputs = {a.inputs}, split = {a.split}")
     data, enc = prepare(make_inputs(X, a.inputs), y_names, groups, how=a.split)
     names = ["rnn", "lstm", "bilstm"] if a.model == "all" else [a.model]
     results = []
     for name in names:
         print(f"3/4  training {name}")
-        r = fit_and_score(name, data, len(enc.classes_), epochs=a.epochs, size=a.size, verbose=2)
+        cbs = [view.training_callback(name)] if view is not None else []
+        r = fit_and_score(name, data, len(enc.classes_), epochs=a.epochs, size=a.size,
+                          verbose=0 if view is not None else 2, callbacks=cbs)
         print(f"     test accuracy {r['accuracy']:.1%}, balanced {r['balanced_accuracy']:.1%}")
         confusion_figure(r["confusion"], list(enc.classes_),
                          f"{name}, {a.inputs}, {a.split} split", out / f"confusion_{name}.png")
         results.append({k: v for k, v in r.items() if k != "history"})
+    if view is not None:
+        view.show_results({r["model"]: r["accuracy"] for r in results})
+        view.save(out / "live_view.png")
+        view.close(hold=not a.no_hold)
     (out / "results.json").write_text(json.dumps(
         {"args": vars(a), "classes": list(enc.classes_), "results": results}, indent=2))
     print(f"4/4  results written to {out}/")

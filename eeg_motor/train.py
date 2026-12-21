@@ -6,7 +6,7 @@ from .models import build_model
 
 
 def fit_and_score(name, data, n_classes, epochs=30, batch_size=32, size=1.0,
-                  patience=8, verbose=0, seed=42):
+                  patience=8, verbose=0, seed=42, callbacks=()):
     """data: dict with X_train, y_train, X_val, y_val, X_test, y_test.
 
     Returns a dict with test accuracy, balanced accuracy, confusion matrix
@@ -20,7 +20,8 @@ def fit_and_score(name, data, n_classes, epochs=30, batch_size=32, size=1.0,
     stop = EarlyStopping(monitor="val_loss", patience=patience, restore_best_weights=True)
     hist = model.fit(data["X_train"], data["y_train"],
                      validation_data=(data["X_val"], data["y_val"]),
-                     epochs=epochs, batch_size=batch_size, callbacks=[stop], verbose=verbose)
+                     epochs=epochs, batch_size=batch_size, callbacks=[stop, *callbacks],
+                     verbose=verbose)
     pred = np.argmax(model.predict(data["X_test"], verbose=0), axis=1)
     y = data["y_test"]
     return {

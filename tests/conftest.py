@@ -3,15 +3,19 @@
 Run all tests:            pytest
 Also save stage figures:  pytest --save-figures      (written to tests/figures/)
 Skip the slow ones:       pytest -m "not slow"
+Watch it run:             pytest --live          (opens the live pipeline window)
 """
 import os
 from pathlib import Path
 
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
 
+import sys  # noqa: E402
+
 import matplotlib  # noqa: E402
 
-matplotlib.use("Agg")
+if "--live" not in sys.argv:
+    matplotlib.use("Agg")  # headless unless the live window was requested
 
 import pytest  # noqa: E402
 
@@ -28,6 +32,8 @@ FIG_DIR = Path(__file__).parent / "figures"
 def pytest_addoption(parser):
     parser.addoption("--save-figures", action="store_true",
                      help="save a figure for each pipeline stage to tests/figures/")
+    parser.addoption("--live", action="store_true",
+                     help="end-to-end test opens the live window that animates every stage")
 
 
 def pytest_configure(config):
