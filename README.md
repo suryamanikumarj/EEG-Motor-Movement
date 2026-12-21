@@ -109,7 +109,9 @@ dropped, the alpha entropy over C3, Cz and C4 appears task by task, and the
 validation accuracy of each model is drawn after every epoch. A snapshot is
 saved as `results/live_view.png`. Without a display the window is skipped.
 
-![Live view](docs/assets/live_view.png)
+![Live mode recording](docs/assets/live_mode.gif)
+
+*Recorded with `python demo/live_recording.py` on the sample data.*
 Only the executed-movement runs (R03, R05, R07, R09, R11, R13) are used.
 
 **Where to put files**
